@@ -301,7 +301,7 @@ app.post('/api/login',
 );
 
 app.get('/api/files/:path',
-  param('path').matches(/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/),
+  param('path').matches(/^[a-zA-Z0-9_-]+\\.[a-zA-Z0-9]+$/),
   (req, res) => {
     const filePath = path.join('/uploads', path.basename(req.params.path));
     res.sendFile(filePath);
@@ -406,6 +406,14 @@ const REVIEW_CATEGORIES: { key: ReviewCategory; icon: string; label: string }[] 
   { key: 'style', icon: '📝', label: 'Style' },
   { key: 'testing', icon: '🧪', label: 'Testing' },
 ];
+
+const EXAMPLE_ICONS: Record<string, string> = {
+  'Bug fix': '🔧',
+  'Feature addition': '✨',
+  'Refactor': '♻️',
+  'Security fix': '🛡️',
+  'Performance optimization': '🚀',
+};
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -672,35 +680,38 @@ export default function Home() {
   const hasDiff = diffResult.length > 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-github-bg">
+    <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="glass-strong border-b border-github-border px-6 py-4">
-        <div className="max-w-[1800px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-blue-500 flex items-center justify-center text-lg font-bold">
-              {'⟨/⟩'}
+      <header className="glass-strong border-b border-github-border" style={{ animation: 'slideDown 0.5s cubic-bezier(0.16,1,0.3,1)' }}>
+        <div className="max-w-[1800px] mx-auto flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="relative group">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-blue-500 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-purple-500/20 transition-all group-hover:shadow-purple-500/30 group-hover:scale-105" style={{ transition: 'all 0.3s cubic-bezier(0.16,1,0.3,1)' }}>
+                {'⟨/⟩'}
+              </div>
+              <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-blue-500 opacity-20 blur-md -z-10 animate-glow-pulse" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">Code Diff Review</h1>
-              <p className="text-xs text-github-text-secondary">AI-Powered Code Review with Risk Analysis</p>
+              <h1 className="text-xl font-bold gradient-text">Code Diff Review</h1>
+              <p className="text-xs text-txt-muted mt-0.5 tracking-wide">AI-Powered Code Review with Risk Analysis</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-github-text-secondary px-3 py-1 rounded-full bg-github-bg-tertiary border border-github-border">
-              Ctrl + Enter to compare
+            <span className="kbd">
+              <span className="mr-1.5 opacity-60">⌘</span> Ctrl + Enter to compare
             </span>
           </div>
         </div>
       </header>
 
       {/* Toolbar */}
-      <div className="glass border-b border-github-border px-6 py-3">
-        <div className="max-w-[1800px] mx-auto flex flex-wrap items-center gap-3">
+      <div className="glass border-b border-github-border" style={{ animation: 'slideDown 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
+        <div className="max-w-[1800px] mx-auto px-6 py-3 flex flex-wrap items-center gap-3">
           {/* Language selector */}
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as Language)}
-            className="bg-github-bg-secondary border border-github-border rounded-md px-3 py-1.5 text-sm text-github-text focus:border-github-accent focus:outline-none"
+            className="input-premium text-sm font-mono"
           >
             {LANGUAGES.map(l => (
               <option key={l.value} value={l.value}>{l.label}</option>
@@ -708,16 +719,17 @@ export default function Home() {
           </select>
 
           {/* Divider */}
-          <div className="w-px h-6 bg-github-border" />
+          <div className="w-px h-6 bg-border-default" />
 
           {/* Example buttons */}
-          <span className="text-xs text-github-text-secondary">Examples:</span>
-          {Object.keys(EXAMPLES).map(name => (
+          <span className="text-xs text-txt-muted font-medium tracking-wide uppercase">Examples</span>
+          {Object.keys(EXAMPLES).map((name, idx) => (
             <button
               key={name}
               onClick={() => loadExample(name)}
-              className="px-3 py-1.5 text-xs rounded-md bg-github-bg-tertiary border border-github-border text-github-text hover:border-github-accent hover:text-white transition-all"
+              className="btn-premium btn-ghost text-xs"
             >
+              <span className="mr-1">{EXAMPLE_ICONS[name]}</span>
               {name}
             </button>
           ))}
@@ -725,25 +737,28 @@ export default function Home() {
           <div className="flex-1" />
 
           {/* File name inputs */}
-          <input
-            value={leftFile}
-            onChange={e => setLeftFile(e.target.value)}
-            placeholder="Original file"
-            className="bg-github-bg-secondary border border-github-border rounded-md px-3 py-1.5 text-xs text-github-text w-36 focus:border-github-accent focus:outline-none font-mono"
-          />
-          <span className="text-github-text-secondary text-xs">→</span>
-          <input
-            value={rightFile}
-            onChange={e => setRightFile(e.target.value)}
-            placeholder="Modified file"
-            className="bg-github-bg-secondary border border-github-border rounded-md px-3 py-1.5 text-xs text-github-text w-36 focus:border-github-accent focus:outline-none font-mono"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              value={leftFile}
+              onChange={e => setLeftFile(e.target.value)}
+              placeholder="Original file"
+              className="input-premium text-xs font-mono w-36"
+            />
+            <span className="text-txt-muted text-xs">→</span>
+            <input
+              value={rightFile}
+              onChange={e => setRightFile(e.target.value)}
+              placeholder="Modified file"
+              className="input-premium text-xs font-mono w-36"
+            />
+          </div>
 
           {/* Compare button */}
           <button
             onClick={computeDiff}
-            className="px-4 py-1.5 text-sm font-medium rounded-md bg-github-accent text-white hover:brightness-110 transition-all shadow-lg shadow-blue-500/20"
+            className="btn-premium btn-primary"
           >
+            <span className="mr-1.5">⚡</span>
             Compare
           </button>
         </div>
@@ -753,11 +768,14 @@ export default function Home() {
       <div className="flex-1 flex flex-col max-w-[1800px] mx-auto w-full">
         {editorMode === 'edit' ? (
           /* Editor Mode */
-          <div className="flex-1 flex gap-4 p-4">
-            <div className="flex-1 flex flex-col glass rounded-lg overflow-hidden">
-              <div className="px-4 py-2 border-b border-github-border flex items-center justify-between">
-                <span className="text-xs font-medium text-github-text-secondary font-mono">{leftFile}</span>
-                <span className="text-xs text-github-text-secondary">Original</span>
+          <div className="flex-1 flex gap-4 p-4 animate-fade-in">
+            <div className="flex-1 flex flex-col glass rounded-xl overflow-hidden transition-all hover:border-border-hover" style={{ animation: 'slideUp 0.5s cubic-bezier(0.16,1,0.3,1) 0.15s both' }}>
+              <div className="file-tab rounded-t-xl">
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-green-500/60" />
+                  <span className="font-medium text-txt-secondary">{leftFile}</span>
+                </span>
+                <span className="text-xs text-txt-muted px-2 py-0.5 rounded-full bg-white/[0.03]">Original</span>
               </div>
               <textarea
                 ref={leftTextareaRef}
@@ -768,10 +786,13 @@ export default function Home() {
                 spellCheck={false}
               />
             </div>
-            <div className="flex-1 flex flex-col glass rounded-lg overflow-hidden">
-              <div className="px-4 py-2 border-b border-github-border flex items-center justify-between">
-                <span className="text-xs font-medium text-github-text-secondary font-mono">{rightFile}</span>
-                <span className="text-xs text-github-text-secondary">Modified</span>
+            <div className="flex-1 flex flex-col glass rounded-xl overflow-hidden transition-all hover:border-border-hover" style={{ animation: 'slideUp 0.5s cubic-bezier(0.16,1,0.3,1) 0.25s both' }}>
+              <div className="file-tab rounded-t-xl">
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-blue-500/60" />
+                  <span className="font-medium text-txt-secondary">{rightFile}</span>
+                </span>
+                <span className="text-xs text-txt-muted px-2 py-0.5 rounded-full bg-white/[0.03]">Modified</span>
               </div>
               <textarea
                 ref={rightTextareaRef}
@@ -785,28 +806,33 @@ export default function Home() {
           </div>
         ) : (
           /* Diff Mode */
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 flex flex-col animate-fade-in">
             {/* Diff Stats Bar */}
-            <div className="px-6 py-2 flex items-center gap-4 border-b border-github-border bg-github-bg-secondary">
+            <div className="px-6 py-2.5 flex items-center gap-4 border-b border-github-border bg-surface-1/50">
               <button
                 onClick={() => setEditorMode('edit')}
-                className="text-xs text-github-accent hover:underline"
+                className="btn-premium btn-ghost text-xs"
               >
-                ← Back to editor
+                <span className="mr-1">←</span> Back to editor
               </button>
-              <div className="w-px h-4 bg-github-border" />
-              <div className="flex items-center gap-3 text-xs">
-                <span className="text-diff-added-text font-mono font-bold">+{diffStats.added} additions</span>
-                <span className="text-diff-removed-text font-mono font-bold">-{diffStats.removed} deletions</span>
-                <span className="text-diff-modified-text font-mono font-bold">~{diffStats.modified} modifications</span>
+              <div className="w-px h-4 bg-border-default" />
+              <div className="flex items-center gap-2">
+                <span className="stat-chip stat-added">
+                  <span className="text-[10px]">+</span>{diffStats.added}
+                </span>
+                <span className="stat-chip stat-removed">
+                  <span className="text-[10px]">−</span>{diffStats.removed}
+                </span>
+                <span className="stat-chip stat-modified">
+                  <span className="text-[10px]">~</span>{diffStats.modified}
+                </span>
               </div>
               <div className="flex-1" />
-              <label className="flex items-center gap-2 text-xs text-github-text-secondary cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-txt-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={!showUnchanged}
                   onChange={() => setShowUnchanged(prev => !prev)}
-                  className="rounded"
                 />
                 Collapse unchanged
               </label>
@@ -814,7 +840,7 @@ export default function Home() {
                 <select
                   value={contextLines}
                   onChange={e => setContextLines(Number(e.target.value))}
-                  className="bg-github-bg border border-github-border rounded px-2 py-1 text-xs text-github-text"
+                  className="input-premium text-xs py-1"
                 >
                   <option value={1}>1 line context</option>
                   <option value={3}>3 lines context</option>
@@ -828,9 +854,12 @@ export default function Home() {
             <div className="flex-1 flex overflow-hidden">
               {/* Left Panel */}
               <div className="flex-1 flex flex-col border-r border-github-border">
-                <div className="px-4 py-1.5 border-b border-github-border bg-github-bg-secondary flex items-center">
-                  <span className="text-xs font-mono text-github-text-secondary">{leftFile}</span>
-                  <span className="ml-auto text-xs text-github-text-secondary">Original</span>
+                <div className="file-tab">
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-green-500/60" />
+                    <span className="font-medium">{leftFile}</span>
+                  </span>
+                  <span className="text-xs text-txt-muted px-2 py-0.5 rounded-full bg-white/[0.03]">Original</span>
                 </div>
                 <div
                   ref={leftPanelRef}
@@ -863,9 +892,12 @@ export default function Home() {
 
               {/* Right Panel */}
               <div className="flex-1 flex flex-col">
-                <div className="px-4 py-1.5 border-b border-github-border bg-github-bg-secondary flex items-center">
-                  <span className="text-xs font-mono text-github-text-secondary">{rightFile}</span>
-                  <span className="ml-auto text-xs text-github-text-secondary">Modified</span>
+                <div className="file-tab">
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-blue-500/60" />
+                    <span className="font-medium">{rightFile}</span>
+                  </span>
+                  <span className="text-xs text-txt-muted px-2 py-0.5 rounded-full bg-white/[0.03]">Modified</span>
                 </div>
                 <div
                   ref={rightPanelRef}
@@ -901,12 +933,17 @@ export default function Home() {
       </div>
 
       {/* Bottom Panel - AI Review */}
-      <div className="glass-strong border-t border-github-border">
-        <div className="max-w-[1800px] mx-auto px-6 py-4">
+      <div className="glass-strong border-t border-github-border" style={{ animation: 'slideUp 0.5s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}>
+        <div className="max-w-[1800px] mx-auto px-6 py-5">
           {/* Review Header */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
-              <h2 className="text-sm font-semibold text-white">AI Code Review</h2>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/20 flex items-center justify-center text-sm">
+                  🤖
+                </div>
+                <h2 className="text-sm font-bold text-txt-primary tracking-wide">AI Code Review</h2>
+              </div>
               {review && (
                 <span className={`risk-badge ${getRiskColor(review.riskScore)}`}>
                   {getRiskEmoji(review.riskScore)} {review.riskScore} risk
@@ -916,7 +953,7 @@ export default function Home() {
             <button
               onClick={reviewCode}
               disabled={reviewLoading || (!leftCode && !rightCode)}
-              className="px-4 py-2 text-sm font-medium rounded-md bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-500/20"
+              className="btn-premium btn-ai"
             >
               {reviewLoading ? (
                 <span className="flex items-center gap-2">
@@ -924,15 +961,17 @@ export default function Home() {
                   Analyzing...
                 </span>
               ) : (
-                '✨ Review with AI'
+                <span className="flex items-center gap-2">
+                  ✨ Review with AI
+                </span>
               )}
             </button>
           </div>
 
           {/* Streaming response */}
           {reviewLoading && streamingText && (
-            <div className="mb-4 p-4 rounded-lg bg-github-bg-secondary border border-github-border">
-              <pre className="text-sm text-github-text whitespace-pre-wrap font-mono streaming-cursor">
+            <div className="mb-5 p-5 rounded-xl glass-card">
+              <pre className="text-sm text-txt-primary whitespace-pre-wrap font-mono leading-relaxed streaming-cursor">
                 {streamingText}
               </pre>
             </div>
@@ -942,34 +981,43 @@ export default function Home() {
           {review && !reviewLoading && (
             <div className="animate-fade-in">
               {/* Summary */}
-              <div className="mb-4 p-4 rounded-lg bg-github-bg-secondary border border-github-border">
-                <p className="text-sm text-github-text leading-relaxed">{review.summary}</p>
+              <div className="mb-5 p-5 rounded-xl glass-card">
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-accent-glow border border-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs">📋</span>
+                  </div>
+                  <p className="text-sm text-txt-primary leading-relaxed">{review.summary}</p>
+                </div>
               </div>
 
               {/* Categories */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-                {REVIEW_CATEGORIES.map(catDef => {
+                {REVIEW_CATEGORIES.map((catDef, catIdx) => {
                   const catData = review.categories?.find(c => c.category === catDef.key);
                   const count = catData?.items?.length ?? 0;
                   const isExpanded = expandedCategories.has(catDef.key);
 
                   return (
-                    <div key={catDef.key} className="review-category bg-github-bg-secondary">
+                    <div
+                      key={catDef.key}
+                      className="review-category"
+                      style={{ animation: `slideUp 0.4s cubic-bezier(0.16,1,0.3,1) ${0.05 * catIdx}s both` }}
+                    >
                       <button
                         onClick={() => toggleCategory(catDef.key)}
-                        className="w-full px-4 py-3 flex items-center justify-between hover:bg-github-bg-tertiary transition-colors"
+                        className="w-full px-4 py-3 flex items-center justify-between transition-colors hover:bg-white/[0.02]"
                       >
-                        <span className="flex items-center gap-2 text-sm font-medium">
-                          <span>{catDef.icon}</span>
+                        <span className="flex items-center gap-2.5 text-sm font-medium text-txt-primary">
+                          <span className="text-base">{catDef.icon}</span>
                           <span>{catDef.label}</span>
                         </span>
                         <span className="flex items-center gap-2">
                           {count > 0 && (
-                            <span className="text-xs bg-github-bg rounded-full px-2 py-0.5 text-github-text-secondary">
+                            <span className="text-[11px] font-bold bg-accent/10 text-accent-light border border-accent/20 rounded-full px-2 py-0.5">
                               {count}
                             </span>
                           )}
-                          <span className="text-github-text-secondary text-xs">
+                          <span className="text-txt-muted text-[10px] transition-transform" style={{ transform: isExpanded ? 'rotate(0deg)' : 'rotate(0deg)' }}>
                             {isExpanded ? '▲' : '▼'}
                           </span>
                         </span>
@@ -978,15 +1026,17 @@ export default function Home() {
                         <div className="border-t border-github-border">
                           {catData.items.map((item, idx) => (
                             <div key={idx} className="review-item">
-                              <div className="flex items-start gap-2">
-                                <span className={`risk-badge text-[10px] py-0 ${getRiskColor(item.severity)}`}>
+                              <div className="flex items-start gap-3">
+                                <span className={`risk-badge text-[10px] py-0 flex-shrink-0 mt-0.5 ${getRiskColor(item.severity)}`}>
                                   {item.severity}
                                 </span>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-white">{item.title}</p>
-                                  <p className="text-xs text-github-text-secondary mt-1">{item.description}</p>
+                                  <p className="text-sm font-semibold text-txt-primary">{item.title}</p>
+                                  <p className="text-xs text-txt-secondary mt-1.5 leading-relaxed">{item.description}</p>
                                   {item.lineRef && (
-                                    <span className="text-xs text-github-accent mt-1 font-mono">📍 {item.lineRef}</span>
+                                    <span className="inline-flex items-center gap-1 text-xs text-accent mt-2 font-mono">
+                                      <span>📍</span> {item.lineRef}
+                                    </span>
                                   )}
                                 </div>
                               </div>
@@ -995,8 +1045,8 @@ export default function Home() {
                         </div>
                       )}
                       {isExpanded && (!catData?.items || catData.items.length === 0) && (
-                        <div className="px-4 py-3 text-xs text-github-text-secondary border-t border-github-border">
-                          No issues found ✅
+                        <div className="px-4 py-3 text-xs text-txt-muted border-t border-github-border flex items-center gap-2">
+                          <span className="text-green-400">✓</span> No issues found
                         </div>
                       )}
                     </div>
@@ -1008,8 +1058,13 @@ export default function Home() {
 
           {/* Empty state */}
           {!review && !reviewLoading && (
-            <div className="text-center py-6 text-github-text-secondary text-sm">
-              Run &quot;Compare&quot; first, then click &quot;✨ Review with AI&quot; to get an intelligent code review.
+            <div className="text-center py-8">
+              <div className="inline-flex items-center gap-3 px-6 py-3 rounded-xl bg-white/[0.02] border border-border-subtle">
+                <span className="text-lg">💡</span>
+                <span className="text-sm text-txt-muted">
+                  Run <span className="text-txt-secondary font-medium">Compare</span> first, then click <span className="text-txt-secondary font-medium">✨ Review with AI</span> to get an intelligent code review.
+                </span>
+              </div>
             </div>
           )}
         </div>
